@@ -1,6 +1,6 @@
-# [Project Title]
+# Age, Injury, and Adaptation on the PGA Tour
 
-ISA 401 Final Project, Fall 2026, Team [number], Section [A or B]
+ISA 401 Final Project, Fall 2026, Team 17, Section B
 
 <!--
 How to use this template (delete this comment block once your team is set up):
