@@ -10,18 +10,232 @@ output:
 knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE)
 ```
 
-## Source 1: [name] ([web scraping / API / LLM extraction])
 
-What one row is: [ ]
+## Source 1: Wikipedia PGA Tour Career Data - Web Scraping
 
-## Source 2: [name]
+```{r wiki_scrape}
+library(robotstxt)
+library(rvest)
+library(httr2)
+library(tibble)
 
-What one row is: [ ]
+# Establishing Players to Scrape
+player_names <- c(
+  "Tiger Woods", "Phil Mickelson", "Rory McIlroy",
+  "Brooks Koepka", "Jason Day", "Jordan Spieth",
+  "Justin Thomas", "Will Zalatoris", "Dustin Johnson", "Scottie Scheffler"
+)
 
-## Source 3: [name]
+wiki_names <- c(
+  "Tiger_Woods", "Phil_Mickelson", "Rory_McIlroy",
+  "Brooks_Koepka", "Jason_Day", "Jordan_Spieth",
+  "Justin_Thomas", "Will_Zalatoris", "Dustin_Johnson", "Scottie_Scheffler"
+)
 
-What one row is: [ ]
+# Checking Permission for Scraping
+robotstxt::paths_allowed(
+  paths  = paste0("/wiki/", wiki_names),
+  domain = "en.wikipedia.org",
+  bot    = "*"
+)
+
+# Initiating Lists for For Loop
+peer_wiki_list <- list()
+peer_bdays <- character(length(wiki_names))
+
+for (i in seq_along(wiki_names)) {
+  current_player <- player_names[i]
+  current_url    <- paste0("https://en.wikipedia.org/wiki/", wiki_names[i])
+  
+  wiki_page <- httr2::request(current_url) |>
+    httr2::req_user_agent("ISA 401 Project Scraper (schreetp@miamioh.edu)") |>
+    httr2::req_perform() |>
+    httr2::resp_body_html()
+  
+  peer_bdays[i] <- wiki_page |>
+    rvest::html_element("span.bday") |>
+    rvest::html_text2()
+  
+  peer_wiki_list[[current_player]] <- wiki_page |>
+    rvest::html_elements("table.wikitable") |>
+    rvest::html_table()
+  
+  Sys.sleep(2)
+}
+
+peer_bio_df <- tibble::tibble(
+  player_name = player_names,
+  wiki_name   = wiki_names,
+  birth_date  = peer_bdays
+)
+```
+
+
+What one row is: In the bios data, each row is a peer player and their birth date. In the tables data, each table consists of data from each season and tournament.
+
+## Source 2: Golfastr API Scraping
+
+```{r leaderboards}
+library(golfastr)
+# Leaderboards for every tournament since 2004
+seasons_long <- 2004:2026
+leaderboards_list <- list()
+
+for (yr in seasons_long) {
+  leaderboards_list[[as.character(yr)]] <- golfastr::load_leaderboard(yr)
+  Sys.sleep(1)
+}
+
+pga_leaderboards_raw <- dplyr::bind_rows(leaderboards_list)
+dplyr::glimpse(pga_leaderboards_raw)
+
+```
+
+```{r shots_and_computed_sg}
+safe_load_shots <- purrr::possibly(golfastr::load_shots, otherwise = tibble::tibble())
+benchmark_tournaments <- c("Memorial Tournament", "PLAYERS Championship")
+shotlink_seasons <- 2012:2026 # Shotlink data started in 2012
+
+bench_shots_list <- list()
+bench_sg_list    <- list()
+
+for (ev in benchmark_tournaments) {
+  for (yr in shotlink_seasons) {
+    shots_yr <- safe_load_shots(yr, tournament = ev)
+    
+    if (nrow(shots_yr) > 0) {
+      shots_yr <- shots_yr |>
+        dplyr::mutate(season = yr, benchmark_event = ev)
+      
+      key <- paste0(ev, "_", yr)
+      bench_shots_list[[key]] <- shots_yr
+      
+      sg_yr <- golfastr::calculate_strokes_gained(shots_yr) |>
+        golfastr::summarise_strokes_gained() |>
+        dplyr::mutate(season = yr, benchmark_event = ev)
+      
+      bench_sg_list[[key]] <- sg_yr
+    }
+    
+    Sys.sleep(1)
+  }
+}
+
+benchmark_shots_raw <- dplyr::bind_rows(bench_shots_list)
+benchmark_sg_raw    <- dplyr::bind_rows(bench_sg_list)
+
+dplyr::glimpse(benchmark_shots_raw)
+dplyr::glimpse(benchmark_sg_raw)
+```
+
+
+What one row is: For leaderboards, each row is one person's finish in one tournament.For the shots each row is one individual golf shot hit during a tournament round.
+
+## Source 3: Google News Articles - Web Scraping
+
+```{r}
+# Targeted playings with past injuries
+injury_queries <- c(
+  "Tiger Woods back surgery OR fusion OR injury",
+  "Tiger Woods leg OR ankle surgery OR crash",
+  "Brooks Koepka knee OR wrist injury OR surgery",
+  "Will Zalatoris back surgery OR microdiscectomy",
+  "Jason Day back injury OR withdraw PGA Tour",
+  "Rory McIlroy OR Jordan Spieth injury OR surgery golf",
+  "Justin Thomas OR Dustin Johnson injury OR surgery golf",
+  "Scottie Scheffler OR Jon Rahm OR Xander Schauffele injury golf",
+  "PGA Tour golfer spinal fusion OR microdiscectomy OR surgery",
+  "PGA Tour medical extension surgery OR injury"
+)
+
+# Loop through each query - used AI for url_query
+rss_pages_list <- list()
+
+for (i in seq_along(injury_queries)) {
+  current_rss_xml <- httr2::request("https://news.google.com/rss/search") |>
+    httr2::req_url_query(
+      q    = injury_queries[i],
+      hl   = "en-US",
+      gl   = "US",
+      ceid = "US:en"
+    ) |>
+    httr2::req_perform() |>
+    httr2::resp_body_xml()
+  
+  rss_items <- current_rss_xml |>
+    rvest::html_elements("item")
+  
+  rss_titles <- rss_items |>
+    rvest::html_element("title") |>
+    rvest::html_text2()
+  
+  rss_dates <- rss_items |>
+    rvest::html_element("pubDate") |>
+    rvest::html_text2()
+  
+  rss_pages_list[[i]] <- tibble::tibble(
+    query_used   = injury_queries[i],
+    published    = rss_dates,
+    article_text = rss_titles
+  )
+  
+  Sys.sleep(1)
+}
+
+# Combine queries and remove duplicate headlines
+golf_articles_df <- dplyr::bind_rows(rss_pages_list) |>
+  dplyr::distinct(article_text, .keep_all = TRUE)
+
+saveRDS(golf_articles_df, "../data/raw/pga_injury_rss_articles_raw.rds")
+
+# Extract structured golfer, body part, and injury status
+golfer_pattern <- stringr::regex(
+  "Tiger Woods|Phil Mickelson|Rory McIlroy|Brooks Koepka|Jason Day|Jordan Spieth|Justin Thomas|Will Zalatoris|Dustin Johnson|Scottie Scheffler|Jon Rahm|Xander Schauffele|Collin Morikawa|Viktor Hovland|Tony Finau|Hideki Matsuyama|Rickie Fowler|Max Homa|Sam Burns|Patrick Cantlay",
+  ignore_case = TRUE
+)
+
+body_part_pattern <- stringr::regex(
+  "back|spine|fusion|microdiscectomy|knee|ankle|leg|wrist|shoulder|neck|hip|elbow",
+  ignore_case = TRUE
+)
+
+status_pattern <- stringr::regex(
+  "surgery|fusion|microdiscectomy|withdraw|withdrew|wd|rehab|return|recovery|injur",
+  ignore_case = TRUE
+)
+
+injuries_raw_df <- golf_articles_df |>
+  dplyr::mutate(
+    player_name   = stringr::str_to_title(stringr::str_extract(article_text, golfer_pattern)),
+    body_part     = stringr::str_to_title(stringr::str_extract(article_text, body_part_pattern)),
+    injury_status = stringr::str_to_title(stringr::str_extract(article_text, status_pattern)),
+    injury_year   = as.integer(stringr::str_extract(published, "\\b20\\d{2}\\b"))
+  ) |>
+  dplyr::filter(!is.na(player_name), !is.na(injury_status))
+
+dplyr::count(injuries_raw_df, injury_year)
+dplyr::count(injuries_raw_df, player_name, sort = TRUE)
+
+```
+
+
+What one row is: One scraped article title about a PGA Tour player's injury.
 
 ## Save the raw data
 
 Write each source to `../data/raw/`.
+
+```{r}
+dir.create("../data/raw", recursive = TRUE, showWarnings = FALSE)
+```
+
+```{r}
+# Saving raw data to directory (used AI)
+saveRDS(peer_wiki_list, "../data/raw/wiki_peer_tables_raw.rds")
+saveRDS(peer_bio_df, "../data/raw/wiki_peer_bios_raw.rds")
+saveRDS(pga_leaderboards_raw, "../data/raw/golfastr_leaderboards_raw.rds")
+saveRDS(benchmark_shots_raw, "../data/raw/golfastr_benchmark_shots_raw.rds")
+saveRDS(benchmark_sg_raw, "../data/raw/golfastr_benchmark_sg_raw.rds")
+saveRDS(injuries_raw_df, "../data/raw/pga_injuries_llm_raw.rds")
+```
+
