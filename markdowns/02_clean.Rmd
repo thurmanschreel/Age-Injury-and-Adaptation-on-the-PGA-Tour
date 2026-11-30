@@ -14,6 +14,16 @@ knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE)
 
 Read from `../data/raw/`.
 
+```{r}
+pga_tables <- readRDS("../data/raw/wiki_peer_tables_raw.rds")
+pga_tables <- readRDS("../data/raw/wiki_peer_bios_raw.rds")
+pga_injuries <- readRDS("../data/raw/pga_injuries_llm_raw.rds")
+pga_tables <- readRDS("../data/raw/wiki_peer_tables_raw.rds")
+pga_leaderboards <- readRDS("../data/raw/golfastr_leaderboards_raw.rds")
+pga_sg <- readRDS("../data/raw/golfastr_benchmark_sg_raw.rds")
+```
+
+
 ## Clean each source
 
 Types, formats, missing values, duplicates.
