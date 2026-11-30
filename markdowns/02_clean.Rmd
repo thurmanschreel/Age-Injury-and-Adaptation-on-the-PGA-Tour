@@ -33,6 +33,10 @@ Types, formats, missing values, duplicates.
 pga_bios_processed <- pga_bios[-2]
 ```
 
+```{r}
+
+```
+
 
 
 ## Save the cleaned data

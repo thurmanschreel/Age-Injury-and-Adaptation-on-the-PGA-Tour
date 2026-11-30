@@ -221,6 +221,20 @@ dplyr::count(injuries_raw_df, player_name, sort = TRUE)
 
 What one row is: One scraped article title about a PGA Tour player's injury.
 
+# Source 4
+```{r}
+# url <- https://swingmangolf.com/2007-pga-tour-club-head-speed-rankings/
+  
+# tiger_url <- https://swingmangolf.com/player/tiger-woods-swing-speed-how-to-improve-yours/
+  
+# path for avg: table > tbody > tr:nth-child(10) > td:nth-child(3)
+
+# path for name all: td.player-name > p > a
+
+# path for avg all: td:nth-child(3) > p
+```
+
+
 ## Save the raw data
 
 Write each source to `../data/raw/`.
