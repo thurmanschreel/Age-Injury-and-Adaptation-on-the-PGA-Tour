@@ -28,9 +28,49 @@ pga_sg <- readRDS("../data/raw/golfastr_benchmark_sg_raw.rds")
 
 Types, formats, missing values, duplicates.
 
+## Cleaning of Bio table
 ```{r}
 # Removes Wiki name column
 pga_bios_processed <- pga_bios[-2]
+```
+
+
+## Cleaning of injuries table
+```{r}
+library(tidyverse)
+library(lubridate)
+
+injuries_clean <- pga_injuries |>
+  mutate(
+    published = dmy_hms(str_remove(published, "^\\w{3}, "), tz = "GMT"),
+    injury_year = year(published),
+    injury_status = str_to_title(str_trim(injury_status)),
+    injury_status = case_when(
+      str_detect(injury_status, "^Injur")             ~ "Injury",
+      str_detect(injury_status, "Surg|Fusion|ectomy") ~ "Surgery",
+      str_detect(injury_status, "Recov")              ~ "Recovery",
+      str_detect(injury_status, "Return")             ~ "Return",
+      TRUE ~ injury_status
+    ),
+    body_part = case_when(
+      str_detect(body_part, "ectomy|Fusion|Disc") ~ "Back",
+      TRUE ~ body_part
+    ),
+    article_text = str_squish(article_text)
+  ) |>
+  # keep only articles actually about the searched player
+  filter(str_detect(query_used, fixed(player_name, ignore_case = TRUE)) |
+         str_detect(article_text, fixed(player_name, ignore_case = TRUE))) |>
+  distinct(article_text, .keep_all = TRUE)
+
+# one article per player / year / status (earliest one)
+injuries_dedup <- injuries_clean |>
+  filter(!is.na(injury_status)) |>
+  group_by(player_name, injury_year, injury_status) |>
+  slice_min(published, n = 1, with_ties = FALSE) |>
+  ungroup()
+
+count(injuries_dedup, player_name, sort = TRUE)
 ```
 
 
