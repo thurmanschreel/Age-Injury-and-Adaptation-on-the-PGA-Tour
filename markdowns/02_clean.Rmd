@@ -21,6 +21,8 @@ pga_injuries <- readRDS("../data/raw/pga_injuries_llm_raw.rds")
 pga_shots <- readRDS("../data/raw/golfastr_benchmark_shots_raw.rds")
 pga_leaderboards <- readRDS("../data/raw/golfastr_leaderboards_raw.rds")
 pga_sg <- readRDS("../data/raw/golfastr_benchmark_sg_raw.rds")
+pga_all_speeds <- readRDS("../data/raw/all_players_speeds_raw.rds")
+pga_tiger_speeds <- readRDS("../data/raw/tiger_swing_speed_raw.rds")
 ```
 
 
@@ -28,18 +30,40 @@ pga_sg <- readRDS("../data/raw/golfastr_benchmark_sg_raw.rds")
 
 Types, formats, missing values, duplicates.
 
-## Cleaning of Bio table
-```{r}
+# Cleaning of Bio table
+```{r bios}
 # Removes Wiki name column
 pga_bios_processed <- pga_bios[-2]
 ```
 
-```{r}
-
+# Cleaning of All Players Swing Speeds
+```{r swing_speeds}
+speeds_clean = pga_all_speeds |> 
+  dplyr::mutate(
+    avg_num     = as.numeric(stringr::str_squish(Avg)),
+    fastest_num = as.numeric(stringr::str_squish(Fastest)),
+    
+    avg_swing_speed = dplyr::if_else(
+      condition = (year == 2022L),
+      true      = fastest_num,
+      false     = avg_num)) |> 
+  dplyr::select(player = Player, year, avg_swing_speed, rank = Rank)
 ```
 
+# Cleaning of Tiger's Swing Speeds
+```{r}
+tiger_speeds_clean <- pga_tiger_speeds |> 
+  dplyr::mutate(
+    year   = as.integer(Year),
+    avg_swing_speed = as.numeric(`Average Club Head Speed`),
+    rank   = as.integer(`PGA TOUR Swing Speed Rank`)
+  ) |> 
+  dplyr::select(player, year, avg_swing_speed, rank)
 
-## Cleaning of injuries table
+dplyr::glimpse(tiger_speeds_clean)
+```
+
+# Cleaning of injuries table
 ```{r}
 library(tidyverse)
 library(lubridate)
@@ -76,6 +100,8 @@ injuries_dedup <- injuries_clean |>
 
 count(injuries_dedup, player_name, sort = TRUE)
 ```
+
+# Cleaning 
 
 
 

@@ -221,18 +221,70 @@ dplyr::count(injuries_raw_df, player_name, sort = TRUE)
 
 What one row is: One scraped article title about a PGA Tour player's injury.
 
-# Source 4
+# Source 4 - Swing Man Golf - Web Scraping
+
 ```{r}
-# url <- https://swingmangolf.com/2007-pga-tour-club-head-speed-rankings/
-  
-# tiger_url <- https://swingmangolf.com/player/tiger-woods-swing-speed-how-to-improve-yours/
-  
-# path for avg: table > tbody > tr:nth-child(10) > td:nth-child(3)
-
-# path for name all: td.player-name > p > a
-
-# path for avg all: td:nth-child(3) > p
+robotstxt::paths_allowed(
+  paths = c(
+    "/2007-pga-tour-club-head-speed-rankings/",
+    "/player/tiger-woods-swing-speed-how-to-improve-yours/"
+  ),
+  domain = "swingmangolf.com",
+  bot = "*"
+)
 ```
+
+```{r tiger_speeds}
+tiger_url <- "https://swingmangolf.com/player/tiger-woods-swing-speed-how-to-improve-yours/"
+
+tiger_page <- httr2::request(tiger_url) |>
+  httr2::req_perform() |>
+  httr2::resp_body_html()
+
+tiger_tables <- tiger_page |>
+  rvest::html_elements("table") |>
+  rvest::html_table()
+
+tiger_speeds_raw <- tiger_tables[[1]] |>
+  dplyr::mutate(player = "Tiger Woods")
+```
+
+```{r field_speeds}
+years <- 2007:2025
+yearly_list <- list()
+standard_names <- c("Rank", "Player", "Avg", "Fastest", "Slowest")
+
+for (yr in years) {
+  url <- paste0("https://swingmangolf.com/", yr, "-pga-tour-club-head-speed-rankings/")
+  
+  page <- httr2::request(url) |>
+    httr2::req_perform() |>
+    httr2::resp_body_html()
+  
+  tables <- page |>
+    rvest::html_elements("table") |>
+    rvest::html_table()
+  
+  df <- tables[[1]] |>
+   dplyr:: mutate(across(everything(), as.character))
+  
+  # Not every year has same column names / number of columns
+  n_cols <- min(ncol(df), length(standard_names))
+  colnames(df)[1:n_cols] <- standard_names[1:n_cols]
+  
+  yearly_list[[yr]] <- df |>
+    dplyr::select(any_of(standard_names)) |>
+    dplyr::mutate(year = yr)
+  
+  Sys.sleep(1)
+}
+
+# Now binds cleanly into 6 columns!
+all_players_speeds_raw <- dplyr::bind_rows(yearly_list)
+
+dplyr::glimpse(all_players_speeds_raw)
+```
+
 
 
 ## Save the raw data
@@ -251,5 +303,7 @@ saveRDS(pga_leaderboards_raw, "../data/raw/golfastr_leaderboards_raw.rds")
 saveRDS(benchmark_shots_raw, "../data/raw/golfastr_benchmark_shots_raw.rds")
 saveRDS(benchmark_sg_raw, "../data/raw/golfastr_benchmark_sg_raw.rds")
 saveRDS(injuries_raw_df, "../data/raw/pga_injuries_llm_raw.rds")
+saveRDS(tiger_speeds_raw, "../data/raw/tiger_swing_speed_raw.rds")
+saveRDS(all_players_speeds_raw, "../data/raw/all_players_speeds_raw.rds")
 ```
 
