@@ -36,6 +36,7 @@ Types, formats, missing values, duplicates.
 pga_bios_processed <- pga_bios[-2]
 ```
 
+<<<<<<< HEAD
 # Cleaning of All Players Swing Speeds
 ```{r swing_speeds}
 speeds_clean = pga_all_speeds |> 
@@ -48,6 +49,87 @@ speeds_clean = pga_all_speeds |>
       true      = fastest_num,
       false     = avg_num)) |> 
   dplyr::select(player = Player, year, avg_swing_speed, rank = Rank)
+=======
+## Cleaning of pga_tables
+```{r}
+clean_pga_tables_processed <- function(tbl) {
+
+  # Make sure the object is a data frame
+  if (!is.data.frame(tbl)) {
+    return(tbl)
+  }
+
+  # Standardise column names and convert to tibble
+  tbl <- tbl |>
+    tibble::as_tibble(.name_repair = "unique") |>
+    janitor::clean_names()
+
+  # Clean text columns and convert blank strings to NA
+  tbl <- tbl |>
+    dplyr::mutate(
+      dplyr::across(
+        where(is.character),
+        ~ stringr::str_squish(.x)
+      )
+    ) |>
+    dplyr::mutate(
+      dplyr::across(
+        where(is.character),
+        ~ dplyr::na_if(.x, "")
+      )
+    )
+
+  # Remove columns that contain only missing values
+  if (ncol(tbl) > 0) {
+    keep_columns <- vapply(
+      tbl,
+      function(x) !all(is.na(x)),
+      logical(1)
+    )
+
+    tbl <- tbl[, keep_columns, drop = FALSE]
+  }
+
+  # Remove rows that contain only missing values
+  if (ncol(tbl) > 0 && nrow(tbl) > 0) {
+    keep_rows <- Reduce(
+      `|`,
+      lapply(tbl, function(x) !is.na(x))
+    )
+
+    tbl <- tbl[keep_rows, , drop = FALSE]
+  }
+
+  return(tbl)
+}
+
+
+# Apply cleaning to every table for every player
+pga_tables_processed <- lapply(
+  pga_tables,
+  function(player_tables) {
+
+    lapply(
+      player_tables,
+      clean_pga_tables_processed
+    )
+  }
+)
+
+```
+
+
+## Cleaning of leaderboards
+```{r}
+pga_leaderboards_processed <- pga_leaderboards |>
+  janitor::clean_names() |>
+  dplyr::mutate(
+    dplyr::across(
+      where(is.character),
+      stringr::str_squish
+    )
+  )
+>>>>>>> 4127a935dab052db35da5c3f5296f993ecc3c1ad
 ```
 
 # Cleaning of Tiger's Swing Speeds
@@ -101,9 +183,45 @@ injuries_dedup <- injuries_clean |>
 count(injuries_dedup, player_name, sort = TRUE)
 ```
 
+<<<<<<< HEAD
 # Cleaning 
 
+=======
+##Cleaning pga_sg
+```{r}
+pga_sg_processed <- pga_sg |>
+  # Standardise column names
+  janitor::clean_names() |>
+>>>>>>> 4127a935dab052db35da5c3f5296f993ecc3c1ad
 
+  # Clean text columns
+  dplyr::mutate(
+    dplyr::across(
+      where(is.character),
+      stringr::str_squish
+    )
+  ) |>
+
+  # Convert blank text values to NA
+  dplyr::mutate(
+    dplyr::across(
+      where(is.character),
+      ~ dplyr::na_if(.x, "")
+    )
+  ) |>
+
+  # Remove completely empty rows
+  dplyr::filter(
+    dplyr::if_any(
+      dplyr::everything(),
+      ~ !is.na(.x)
+    )
+  ) |>
+
+  # Remove exact duplicate rows
+  dplyr::distinct()
+
+```
 
 ## Save the cleaned data
 
