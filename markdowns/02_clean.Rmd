@@ -22,7 +22,6 @@ pga_shots <- readRDS("../data/raw/golfastr_benchmark_shots_raw.rds")
 pga_leaderboards <- readRDS("../data/raw/golfastr_leaderboards_raw.rds")
 pga_sg <- readRDS("../data/raw/golfastr_benchmark_sg_raw.rds")
 pga_all_speeds <- readRDS("../data/raw/all_players_speeds_raw.rds")
-pga_tiger_speeds <- readRDS("../data/raw/tiger_swing_speed_raw.rds")
 ```
 
 
@@ -44,23 +43,14 @@ speeds_clean = pga_all_speeds |>
   dplyr::mutate(
     avg_num     = as.numeric(stringr::str_squish(Avg)),
     fastest_num = as.numeric(stringr::str_squish(Fastest)),
-    
     avg_swing_speed = dplyr::if_else(
       condition = (year == 2022L),
       true      = fastest_num,
-      false     = avg_num)) |> 
-  dplyr::select(player = Player, year, avg_swing_speed, rank = Rank)
-```
-
-# Cleaning of Tiger's Swing Speeds
-```{r}
-tiger_speeds_clean <- pga_tiger_speeds |> 
-  dplyr::mutate(
-    year   = as.integer(Year),
-    avg_swing_speed = as.numeric(`Average Club Head Speed`),
-    rank   = as.integer(`PGA TOUR Swing Speed Rank`)
+      false     = avg_num
+    ),
+    rank = as.integer(readr::parse_number(as.character(Rank)))
   ) |> 
-  dplyr::select(player, year, avg_swing_speed, rank)
+  dplyr::select(player = Player, year, avg_swing_speed, rank)
 ```
 
 
@@ -239,6 +229,114 @@ pga_sg_clean <- pga_sg |>
   )
 ```
 
+## Making Tournament Names Consistent Across Tables
+```{r}
+head(sort(unique(pga_leaderboards_clean$tournament_name)), 15)
+# With around 35 similar events each year, we want to consolidate these into consistent names to make visualization and filtering easier
+```
+
+
+```{r tournament_function}
+standardize_tournament = function(x) {
+  x_clean = x |>
+    stringr::str_squish() |>
+    stringr::str_remove("^20[0-9]{2}\\s+") |>
+    stringr::str_remove(
+      stringr::regex("\\s+(presented|pres\\.?|hosted|benefiting|in partnership)\\s+(by|with|for).*$", ignore_case = TRUE)
+    ) |>
+    stringr::str_remove(stringr::regex("\\s+(at|in)\\s+.*$", ignore_case = TRUE)) |>
+    stringr::str_remove(stringr::regex("^the\\s+", ignore_case = TRUE)) |>
+    stringr::str_squish()
+
+  dplyr::case_when(
+    stringr::str_detect(x_clean, stringr::regex("memorial", ignore_case = TRUE)) ~ "Memorial Tournament",
+    stringr::str_detect(x_clean, stringr::regex("players", ignore_case = TRUE)) ~ "Players Championship",
+    stringr::str_detect(x_clean, stringr::regex("masters", ignore_case = TRUE)) ~ "Masters Tournament",
+    stringr::str_detect(x_clean, stringr::regex("pga championship", ignore_case = TRUE)) ~ "PGA Championship",
+    stringr::str_detect(x_clean, stringr::regex("u\\.?s\\.? open", ignore_case = TRUE)) ~ "U.S. Open",
+    stringr::str_detect(x_clean, stringr::regex("^open$|open championship|british open", ignore_case = TRUE)) ~ "The Open Championship",
+    stringr::str_detect(x_clean, stringr::regex("tour championship", ignore_case = TRUE)) ~ "Tour Championship",
+    stringr::str_detect(x_clean, stringr::regex("arnold palmer|bay hill", ignore_case = TRUE)) ~ "Arnold Palmer Invitational",
+    stringr::str_detect(x_clean, stringr::regex("genesis invitational|genesis open|northern trust open|nissan open", ignore_case = TRUE)) ~ "Genesis Invitational",
+    stringr::str_detect(x_clean, stringr::regex("northern trust$|barclays", ignore_case = TRUE)) ~ "The Northern Trust",
+    stringr::str_detect(x_clean, stringr::regex("phoenix open|fbr open", ignore_case = TRUE)) ~ "WM Phoenix Open",
+    stringr::str_detect(x_clean, stringr::regex("travelers|buick championship", ignore_case = TRUE)) ~ "Travelers Championship",
+    stringr::str_detect(x_clean, stringr::regex("heritage", ignore_case = TRUE)) ~ "RBC Heritage",
+    stringr::str_detect(x_clean, stringr::regex("wells fargo|quail hollow|wachovia|truist", ignore_case = TRUE)) ~ "Wells Fargo Championship",
+    stringr::str_detect(x_clean, stringr::regex("pebble beach", ignore_case = TRUE)) ~ "AT&T Pebble Beach Pro-Am",
+    stringr::str_detect(x_clean, stringr::regex("farmers insurance|buick invitational", ignore_case = TRUE)) ~ "Farmers Insurance Open",
+    stringr::str_detect(x_clean, stringr::regex("zozo|baycurrent", ignore_case = TRUE)) ~ "ZOZO Championship",
+    stringr::str_detect(x_clean, stringr::regex("sentry|tournament of champions|mercedes", ignore_case = TRUE)) ~ "The Sentry",
+    stringr::str_detect(x_clean, stringr::regex("st\\.? jude|stanford st\\.? jude", ignore_case = TRUE)) ~ "FedEx St. Jude Championship",
+    stringr::str_detect(x_clean, stringr::regex("bmw championship|western open", ignore_case = TRUE)) ~ "BMW Championship",
+    stringr::str_detect(x_clean, stringr::regex("valspar|transitions|pods|tampa bay|chrysler championship", ignore_case = TRUE)) ~ "Valspar Championship",
+    stringr::str_detect(x_clean, stringr::regex("cognizant|honda classic", ignore_case = TRUE)) ~ "Cognizant Classic",
+    stringr::str_detect(x_clean, stringr::regex("byron nelson", ignore_case = TRUE)) ~ "CJ Cup Byron Nelson",
+    stringr::str_detect(x_clean, stringr::regex("charles schwab|colonial|crowne plaza|dean & deluca|fort worth", ignore_case = TRUE)) ~ "Charles Schwab Challenge",
+    stringr::str_detect(x_clean, stringr::regex("john deere", ignore_case = TRUE)) ~ "John Deere Classic",
+    stringr::str_detect(x_clean, stringr::regex("3m open", ignore_case = TRUE)) ~ "3M Open",
+    stringr::str_detect(x_clean, stringr::regex("wyndham|greensboro", ignore_case = TRUE)) ~ "Wyndham Championship",
+    stringr::str_detect(x_clean, stringr::regex("sony open", ignore_case = TRUE)) ~ "Sony Open in Hawaii",
+    stringr::str_detect(x_clean, stringr::regex("american express|careerbuilder|humana|bob hope|desert classic", ignore_case = TRUE)) ~ "The American Express",
+    stringr::str_detect(x_clean, stringr::regex("valero texas|texas open", ignore_case = TRUE)) ~ "Valero Texas Open",
+    stringr::str_detect(x_clean, stringr::regex("zurich classic|classic of new orleans", ignore_case = TRUE)) ~ "Zurich Classic of New Orleans",
+    stringr::str_detect(x_clean, stringr::regex("rocket", ignore_case = TRUE)) ~ "Rocket Classic",
+    stringr::str_detect(x_clean, stringr::regex("shriners|las vegas", ignore_case = TRUE)) ~ "Shriners Children's Open",
+    stringr::str_detect(x_clean, stringr::regex("rsm classic|mcgladrey", ignore_case = TRUE)) ~ "The RSM Classic",
+    stringr::str_detect(x_clean, stringr::regex("canadian open", ignore_case = TRUE)) ~ "RBC Canadian Open",
+    stringr::str_detect(x_clean, stringr::regex("houston open", ignore_case = TRUE)) ~ "Texas Children's Houston Open",
+    stringr::str_detect(x_clean, stringr::regex("greenbrier", ignore_case = TRUE)) ~ "The Greenbrier Classic",
+    stringr::str_detect(x_clean, stringr::regex("mayakoba|world wide technology", ignore_case = TRUE)) ~ "World Wide Technology Championship",
+    stringr::str_detect(x_clean, stringr::regex("mexico open", ignore_case = TRUE)) ~ "Mexico Open",
+    stringr::str_detect(x_clean, stringr::regex("puerto rico open", ignore_case = TRUE)) ~ "Puerto Rico Open",
+    stringr::str_detect(x_clean, stringr::regex("bermuda championship", ignore_case = TRUE)) ~ "Butterfield Bermuda Championship",
+    stringr::str_detect(x_clean, stringr::regex("corales puntacana", ignore_case = TRUE)) ~ "Corales Puntacana Championship",
+    stringr::str_detect(x_clean, stringr::regex("sanderson farms|viking classic|true south|southern farm bureau", ignore_case = TRUE)) ~ "Sanderson Farms Championship",
+    stringr::str_detect(x_clean, stringr::regex("barracuda|reno-tahoe", ignore_case = TRUE)) ~ "Barracuda Championship",
+    stringr::str_detect(x_clean, stringr::regex("isc?o championship|barbasol", ignore_case = TRUE)) ~ "ISCO Championship",
+    stringr::str_detect(x_clean, stringr::regex("procore|fortinet|safeway|frys\\.com|fry's", ignore_case = TRUE)) ~ "Procore Championship",
+    stringr::str_detect(x_clean, stringr::regex("myrtle beach", ignore_case = TRUE)) ~ "Myrtle Beach Classic",
+    stringr::str_detect(x_clean, stringr::regex("hero world challenge|chevron world challenge|northwestern mutual world|world challenge", ignore_case = TRUE)) ~ "Hero World Challenge",
+    stringr::str_detect(x_clean, stringr::regex("dell technologies championship|deutsche bank", ignore_case = TRUE)) ~ "Dell Technologies Championship",
+    stringr::str_detect(x_clean, stringr::regex("quicken loans|at&t national|booz allen", ignore_case = TRUE)) ~ "Quicken Loans National",
+    stringr::str_detect(x_clean, stringr::regex("cimb", ignore_case = TRUE)) ~ "CIMB Classic",
+    stringr::str_detect(x_clean, stringr::regex("cj cup", ignore_case = TRUE)) ~ "THE CJ CUP",
+    stringr::str_detect(x_clean, stringr::regex("bridgestone|nec invitational", ignore_case = TRUE)) ~ "WGC-Bridgestone Invitational",
+    stringr::str_detect(x_clean, stringr::regex("hsbc champions", ignore_case = TRUE)) ~ "WGC-HSBC Champions",
+    stringr::str_detect(x_clean, stringr::regex("wgc-mexico|cadillac championship|ca championship|american express championship", ignore_case = TRUE)) ~ "WGC-Mexico Championship",
+    stringr::str_detect(x_clean, stringr::regex("wgc-workday", ignore_case = TRUE)) ~ "WGC-Workday Championship",
+    stringr::str_detect(x_clean, stringr::regex("q-school|qualifying tournament", ignore_case = TRUE)) ~ "PGA TOUR Q-School",
+    stringr::str_detect(x_clean, stringr::regex("the match|match:", ignore_case = TRUE)) ~ "The Match",
+    TRUE ~ stringr::str_to_title(x_clean)
+  )
+}
+```
+
+```{r applying_standard_names}
+pga_sg_clean = pga_sg_clean |>
+  dplyr::mutate(tournament_name = standardize_tournament(tournament_name))
+
+pga_leaderboards_clean = pga_leaderboards_clean |>
+  dplyr::mutate(tournament_name = standardize_tournament(tournament_name))
+
+# Confirm 0 unmatched benchmark events between sources
+dplyr::anti_join(
+  dplyr::distinct(pga_sg_clean, tournament_name),
+  dplyr::distinct(pga_leaderboards_clean, tournament_name),
+  by = "tournament_name"
+)
+```
+
 ## Save the cleaned data
 
 Write to `../data/processed/`.
+
+```{r}
+saveRDS(pga_bios_clean, "../data/processed/pga_bios_clean.rds")
+saveRDS(speeds_clean, "../data/processed/speeds_all_clean.rds")
+saveRDS(pga_tables_processed, "../data/processed/pga_tables_processed.rds")
+saveRDS(pga_leaderboards_clean, "../data/processed/pga_leaderboards_clean.rds")
+saveRDS(injuries_dedup, "../data/processed/injuries_dedup.rds")
+saveRDS(pga_sg_clean, "../data/processed/pga_sg_clean.rds")
+```
+
