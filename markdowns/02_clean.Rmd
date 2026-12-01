@@ -33,10 +33,11 @@ Types, formats, missing values, duplicates.
 # Cleaning of Bio table
 ```{r bios}
 # Removes Wiki name column
-pga_bios_processed <- pga_bios[-2]
+pga_bios_clean = pga_bios[-2] |> 
+  dplyr::rename(player = player_name)
 ```
 
-<<<<<<< HEAD
+
 # Cleaning of All Players Swing Speeds
 ```{r swing_speeds}
 speeds_clean = pga_all_speeds |> 
@@ -49,7 +50,20 @@ speeds_clean = pga_all_speeds |>
       true      = fastest_num,
       false     = avg_num)) |> 
   dplyr::select(player = Player, year, avg_swing_speed, rank = Rank)
-=======
+```
+
+# Cleaning of Tiger's Swing Speeds
+```{r}
+tiger_speeds_clean <- pga_tiger_speeds |> 
+  dplyr::mutate(
+    year   = as.integer(Year),
+    avg_swing_speed = as.numeric(`Average Club Head Speed`),
+    rank   = as.integer(`PGA TOUR Swing Speed Rank`)
+  ) |> 
+  dplyr::select(player, year, avg_swing_speed, rank)
+```
+
+
 ## Cleaning of pga_tables
 ```{r}
 clean_pga_tables_processed <- function(tbl) {
@@ -121,83 +135,65 @@ pga_tables_processed <- lapply(
 
 ## Cleaning of leaderboards
 ```{r}
-pga_leaderboards_processed <- pga_leaderboards |>
-  janitor::clean_names() |>
+pga_leaderboards_clean <- pga_leaderboards |>
   dplyr::mutate(
     dplyr::across(
       where(is.character),
       stringr::str_squish
-    )
-  )
->>>>>>> 4127a935dab052db35da5c3f5296f993ecc3c1ad
+    ),
+    year = as.integer(year)
+  ) |>
+  dplyr::select(player = player_name, position, tournament_name, year)
 ```
 
-# Cleaning of Tiger's Swing Speeds
-```{r}
-tiger_speeds_clean <- pga_tiger_speeds |> 
-  dplyr::mutate(
-    year   = as.integer(Year),
-    avg_swing_speed = as.numeric(`Average Club Head Speed`),
-    rank   = as.integer(`PGA TOUR Swing Speed Rank`)
-  ) |> 
-  dplyr::select(player, year, avg_swing_speed, rank)
-
-dplyr::glimpse(tiger_speeds_clean)
-```
 
 # Cleaning of injuries table
 ```{r}
-library(tidyverse)
-library(lubridate)
-
 injuries_clean <- pga_injuries |>
-  mutate(
-    published = dmy_hms(str_remove(published, "^\\w{3}, "), tz = "GMT"),
-    injury_year = year(published),
-    injury_status = str_to_title(str_trim(injury_status)),
-    injury_status = case_when(
-      str_detect(injury_status, "^Injur")             ~ "Injury",
-      str_detect(injury_status, "Surg|Fusion|ectomy") ~ "Surgery",
-      str_detect(injury_status, "Recov")              ~ "Recovery",
-      str_detect(injury_status, "Return")             ~ "Return",
+  dplyr::mutate(
+    published     = lubridate::dmy_hms(stringr::str_remove(published, "^\\w{3}, "), tz = "GMT"),
+    injury_year   = as.integer(lubridate::year(published)),
+    injury_status = stringr::str_to_title(stringr::str_trim(injury_status)),
+    injury_status = dplyr::case_when(
+      stringr::str_detect(injury_status, "^Injur")             ~ "Injury",
+      stringr::str_detect(injury_status, "Surg|Fusion|ectomy") ~ "Surgery",
+      stringr::str_detect(injury_status, "Recov")              ~ "Recovery",
+      stringr::str_detect(injury_status, "Return")             ~ "Return",
       TRUE ~ injury_status
     ),
-    body_part = case_when(
-      str_detect(body_part, "ectomy|Fusion|Disc") ~ "Back",
+    body_part = dplyr::case_when(
+      stringr::str_detect(body_part, "ectomy|Fusion|Disc") ~ "Back",
       TRUE ~ body_part
     ),
-    article_text = str_squish(article_text)
+    article_text = stringr::str_squish(article_text)
   ) |>
-  # keep only articles actually about the searched player
-  filter(str_detect(query_used, fixed(player_name, ignore_case = TRUE)) |
-         str_detect(article_text, fixed(player_name, ignore_case = TRUE))) |>
-  distinct(article_text, .keep_all = TRUE)
+  # Keep only articles actually about the searched player
+  dplyr::filter(
+    stringr::str_detect(query_used, stringr::fixed(player_name, ignore_case = TRUE)) |
+    stringr::str_detect(article_text, stringr::fixed(player_name, ignore_case = TRUE))
+  ) |>
+  dplyr::distinct(article_text, .keep_all = TRUE)
 
-# one article per player / year / status (earliest one)
+# One article per player, year, and status
 injuries_dedup <- injuries_clean |>
-  filter(!is.na(injury_status)) |>
-  group_by(player_name, injury_year, injury_status) |>
-  slice_min(published, n = 1, with_ties = FALSE) |>
-  ungroup()
-
-count(injuries_dedup, player_name, sort = TRUE)
+  dplyr::filter(!is.na(injury_status)) |>
+  dplyr::group_by(player_name, injury_year, injury_status) |>
+  dplyr::slice_min(published, n = 1, with_ties = FALSE) |>
+  dplyr::ungroup() |>
+  dplyr::select(player = player_name, body_part, injury_status, injury_year)
 ```
 
-<<<<<<< HEAD
-# Cleaning 
 
-=======
-##Cleaning pga_sg
+##Cleaning Strokes Gained
 ```{r}
-pga_sg_processed <- pga_sg |>
-  # Standardise column names
+pga_sg_clean <- pga_sg |>
+  # Standardize column names to snake_case
   janitor::clean_names() |>
->>>>>>> 4127a935dab052db35da5c3f5296f993ecc3c1ad
 
-  # Clean text columns
+  # Clean extra whitespace in text columns
   dplyr::mutate(
     dplyr::across(
-      where(is.character),
+      dplyr::where(is.character),
       stringr::str_squish
     )
   ) |>
@@ -205,7 +201,7 @@ pga_sg_processed <- pga_sg |>
   # Convert blank text values to NA
   dplyr::mutate(
     dplyr::across(
-      where(is.character),
+      dplyr::where(is.character),
       ~ dplyr::na_if(.x, "")
     )
   ) |>
@@ -219,8 +215,28 @@ pga_sg_processed <- pga_sg |>
   ) |>
 
   # Remove exact duplicate rows
-  dplyr::distinct()
+  dplyr::distinct() |>
 
+  dplyr::select(
+    year            = season,
+    round,
+    player          = player_name,
+    sg_ott,
+    sg_app,
+    sg_arg,
+    sg_putt,
+    sg_t2g,
+    sg_total,
+    tournament_name = benchmark_event
+  ) |>
+
+  dplyr::mutate(
+    year = as.integer(year),
+    dplyr::across(
+      c(sg_ott, sg_app, sg_arg, sg_putt, sg_t2g, sg_total),
+      as.numeric
+    )
+  )
 ```
 
 ## Save the cleaned data
