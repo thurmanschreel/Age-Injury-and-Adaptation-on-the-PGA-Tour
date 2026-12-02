@@ -65,6 +65,45 @@ stopifnot(
 
 The rows that break each rule.
 
+```{r}
+validation_summary <- tibble::tibble(
+  Dataset = c(
+    "Tournament Master (pga_tournament_master)",
+    "Season Master (pga_season_master)"
+  ),
+  Total_Rows = c(nrow(pga_tourney), nrow(pga_season)),
+  Total_Columns = c(ncol(pga_tourney), ncol(pga_season)),
+  Unique_Golfers = c(
+    dplyr::n_distinct(pga_tourney$player),
+    dplyr::n_distinct(pga_season$player)
+  ),
+  Season_Span = c(
+    paste(min(pga_tourney$year, na.rm = TRUE), max(pga_tourney$year, na.rm = TRUE), sep = " to "),
+    paste(min(pga_season$year, na.rm = TRUE), max(pga_season$year, na.rm = TRUE), sep = " to ")
+  ),
+  Duplicate_Keys = c(
+    nrow(pga_tourney) - nrow(dplyr::distinct(pga_tourney, player, year, tournament_name)),
+    nrow(pga_season) - nrow(dplyr::distinct(pga_season, player, year))
+  ),
+  Missing_SG_Total = c(
+    sum(is.na(pga_tourney$sg_total_avg)),
+    sum(is.na(pga_season$sg_total_season))
+  ),
+  Injury_Flagged_Rows = c(
+    sum(pga_tourney$had_injury, na.rm = TRUE),
+    sum(pga_season$had_injury, na.rm = TRUE)
+  ),
+  Surgery_Flagged_Rows = c(
+    sum(pga_tourney$had_surgery, na.rm = TRUE),
+    sum(pga_season$had_surgery, na.rm = TRUE)
+  )
+)
+
+knitr::kable(
+  validation_summary,
+  caption = "Table 1: Final Merged Datasets Validation Summary"
+)
+```
 
 
 ## Descriptive summaries
