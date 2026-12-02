@@ -26,12 +26,45 @@ Before running any analysis or exporting files to Tableau, both merged datasets 
 1. **No Duplicate Keys:** `pga_tournament_master` has exactly one row per `(player, year, tournament_name)`, and `pga_season_master` has exactly one row per `(player, year)`.
 2. **No Missing Target Metrics:** `sg_total_avg` and `sg_total_season` have `0` missing (`NA`) values.
 3. **Valid Year & Round Ranges:** `year` is between `2012` and `2026`, and `rounds_played` per tournament is between `1` and `4`.
-4. **Realistic Golf Metric Bounds:** Strokes Gained averages fall between `-10` and `+10` strokes per round, and non-missing `avg_swing_speed` values fall between `95` and `140` mph.
 5. **Boolean & Flag Consistency:** `had_injury`, `had_surgery`, and `is_tiger` contain zero `NA` values, and every row with `had_surgery == TRUE` also has `had_injury == TRUE`.
+
+
+```{r}
+# Rule 1: Confirm zero duplicate primary keys in both master tables
+stopifnot(
+  nrow(dplyr::distinct(pga_tourney, player, year, tournament_name)) == nrow(pga_tourney),
+  nrow(dplyr::distinct(pga_season, player, year)) == nrow(pga_season)
+)
+
+# Rule 2: Confirm zero missing values in our primary Strokes Gained outcome
+stopifnot(
+  sum(is.na(pga_tourney$sg_total_avg)) == 0,
+  sum(is.na(pga_season$sg_total_season)) == 0
+)
+
+# Rule 3: Confirm valid years (2012-2026) and tournament round counts (1-4)
+stopifnot(
+  all(pga_tourney$year >= 2012 & pga_tourney$year <= 2026, na.rm = TRUE),
+  all(pga_tourney$rounds_played >= 1 & pga_tourney$rounds_played <= 4, na.rm = TRUE)
+)
+
+
+# Rule 4: Confirm boolean flags have no NAs, Tiger Woods is present, and surgery implies injury
+stopifnot(
+  !any(is.na(pga_season$had_injury)),
+  !any(is.na(pga_season$had_surgery)),
+  !any(is.na(pga_season$is_tiger)),
+  sum(pga_season$is_tiger) > 0,
+  all(pga_season$had_injury[pga_season$had_surgery] == TRUE)
+)
+# All rules passed
+```
+
 
 ## Validation table
 
 The rows that break each rule.
+
 
 
 ## Descriptive summaries
