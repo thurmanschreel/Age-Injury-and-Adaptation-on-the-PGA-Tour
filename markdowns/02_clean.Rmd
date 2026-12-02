@@ -54,7 +54,7 @@ speeds_clean = pga_all_speeds |>
 ```
 
 
-## Cleaning of pga_tables
+# Cleaning of pga_tables
 ```{r}
 clean_pga_tables_processed <- function(tbl) {
 
@@ -123,7 +123,7 @@ pga_tables_processed <- lapply(
 ```
 
 
-## Cleaning of leaderboards
+# Cleaning of leaderboards
 ```{r}
 pga_leaderboards_clean <- pga_leaderboards |>
   dplyr::mutate(
@@ -174,7 +174,7 @@ injuries_dedup <- injuries_clean |>
 ```
 
 
-##Cleaning Strokes Gained
+# Cleaning Strokes Gained
 ```{r}
 pga_sg_clean <- pga_sg |>
   # Standardize column names to snake_case
@@ -229,7 +229,7 @@ pga_sg_clean <- pga_sg |>
   )
 ```
 
-## Making Tournament Names Consistent Across Tables
+# Making Tournament Names Consistent Across Tables
 ```{r}
 head(sort(unique(pga_leaderboards_clean$tournament_name)), 15)
 # With around 35 similar events each year, we want to consolidate these into consistent names to make visualization and filtering easier
@@ -326,6 +326,40 @@ dplyr::anti_join(
   by = "tournament_name"
 )
 ```
+
+# Standardizing Names Across Sources
+```{r}
+standardize_player <- function(x) {
+  x |>
+    stringr::str_squish() |>
+    dplyr::case_match(
+      "Cam Smith"        ~ "Cameron Smith",
+      "Matt Fitzpatrick" ~ "Matthew Fitzpatrick",
+      "JT Poston"        ~ "J.T. Poston",
+      "K.H. Lee"         ~ "Kyoung-Hoon Lee",
+      "Kyoung Hoon Lee"  ~ "Kyoung-Hoon Lee",
+      "Sebastian Munoz"  ~ "Sebastián Muñoz",
+      "Joaquin Niemann"  ~ "Joaquín Niemann",
+      .default = stringr::str_squish(x)
+    )
+}
+
+pga_bios_clean <- pga_bios_clean |>
+  dplyr::mutate(player = standardize_player(player))
+
+speeds_clean <- speeds_clean |>
+  dplyr::mutate(player = standardize_player(player))
+
+pga_leaderboards_clean <- pga_leaderboards_clean |>
+  dplyr::mutate(player = standardize_player(player))
+
+injuries_dedup <- injuries_dedup |>
+  dplyr::mutate(player = standardize_player(player))
+
+pga_sg_clean <- pga_sg_clean |>
+  dplyr::mutate(player = standardize_player(player))
+```
+
 
 ## Save the cleaned data
 

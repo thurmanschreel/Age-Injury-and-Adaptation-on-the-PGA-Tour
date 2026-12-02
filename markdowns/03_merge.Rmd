@@ -10,15 +10,182 @@ output:
 knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE)
 ```
 
+## Reading Data
+```{r}
+# Don't need tables data since leaderboards captures finishing position
+pga_bios         <- readRDS("../data/processed/pga_bios_clean.rds")
+speeds_clean     <- readRDS("../data/processed/speeds_all_clean.rds")
+pga_leaderboards <- readRDS("../data/processed/pga_leaderboards_clean.rds")
+injuries_dedup   <- readRDS("../data/processed/injuries_dedup.rds")
+pga_sg           <- readRDS("../data/processed/pga_sg_clean.rds")
+```
+
+
 ## Keys
 
 Which columns link the sources, and how you made them match.
 
+
 ## Join
+
+```{r}
+pga_sg_tourney <- pga_sg |>
+  dplyr::group_by(player, year, tournament_name) |>
+  dplyr::summarize(
+    rounds_played = dplyr::n(),
+    sg_ott_avg    = mean(sg_ott, na.rm = TRUE),
+    sg_app_avg    = mean(sg_app, na.rm = TRUE),
+    sg_arg_avg    = mean(sg_arg, na.rm = TRUE),
+    sg_putt_avg   = mean(sg_putt, na.rm = TRUE),
+    sg_t2g_avg    = mean(sg_t2g, na.rm = TRUE),
+    sg_total_avg  = mean(sg_total, na.rm = TRUE),
+    .groups       = "drop"
+  )
+
+# 2. Deduplicate lookup tables on join keys
+pga_lb_unique <- pga_leaderboards |>
+  dplyr::distinct(player, year, tournament_name, .keep_all = TRUE)
+
+pga_bios_unique <- pga_bios |>
+  dplyr::distinct(player, .keep_all = TRUE)
+
+speeds_unique <- speeds_clean |>
+  dplyr::group_by(player, year) |>
+  dplyr::summarize(
+    avg_swing_speed  = mean(avg_swing_speed, na.rm = TRUE),
+    swing_speed_rank = min(rank, na.rm = TRUE),
+    .groups          = "drop"
+  )
+
+# 3. Collapse Injuries to unique (player, injury_year)
+injuries_unique <- injuries_dedup |>
+  dplyr::group_by(player, injury_year) |>
+  dplyr::summarize(
+    injury_statuses = paste(sort(unique(injury_status)), collapse = "; "),
+    body_parts      = paste(sort(unique(na.omit(body_part))), collapse = "; "),
+    had_surgery     = any(injury_status == "Surgery", na.rm = TRUE),
+    had_injury      = any(injury_status %in% c("Injury", "Surgery"), na.rm = TRUE),
+    .groups         = "drop"
+  )
+```
+
+```{r}
+step1_sg_lb <- pga_sg_tourney |>
+  dplyr::left_join(pga_lb_unique, by = c("player", "year", "tournament_name"))
+
+step2_with_bios <- step1_sg_lb |>
+  dplyr::left_join(pga_bios_unique, by = "player")
+
+step3_with_speeds <- step2_with_bios |>
+  dplyr::left_join(speeds_unique, by = c("player", "year"))
+
+pga_tournament_master <- step3_with_speeds |>
+  dplyr::left_join(injuries_unique, by = c("player", "year" = "injury_year")) |>
+  dplyr::mutate(
+    had_surgery = dplyr::coalesce(had_surgery, FALSE),
+    had_injury  = dplyr::coalesce(had_injury, FALSE),
+    is_tiger    = (player == "Tiger Woods"),
+    tiger_era   = dplyr::case_when(
+      year < 2017  ~ "Pre-2017 Fusion",
+      year == 2017 ~ "2017 Fusion Year",
+      year > 2017  ~ "Post-2017 Fusion"
+    )
+  )
+
+# Player-Season rollup (1 row per player-year) for aging curves & clustering
+pga_season_master <- pga_tournament_master |>
+  dplyr::group_by(player, year) |>
+  dplyr::summarize(
+    tournaments_played = dplyr::n(),
+    total_rounds       = sum(rounds_played, na.rm = TRUE),
+    sg_ott_season      = mean(sg_ott_avg, na.rm = TRUE),
+    sg_app_season      = mean(sg_app_avg, na.rm = TRUE),
+    sg_arg_season      = mean(sg_arg_avg, na.rm = TRUE),
+    sg_putt_season     = mean(sg_putt_avg, na.rm = TRUE),
+    sg_t2g_season      = mean(sg_t2g_avg, na.rm = TRUE),
+    sg_total_season    = mean(sg_total_avg, na.rm = TRUE),
+    avg_swing_speed    = dplyr::first(avg_swing_speed),
+    swing_speed_rank   = dplyr::first(swing_speed_rank),
+    had_injury         = dplyr::first(had_injury),
+    had_surgery        = dplyr::first(had_surgery),
+    injury_statuses    = dplyr::first(injury_statuses),
+    body_parts         = dplyr::first(body_parts),
+    is_tiger           = dplyr::first(is_tiger),
+    tiger_era          = dplyr::first(tiger_era),
+    .groups            = "drop"
+  )
+```
+
 
 ## Check the join
 
 Rows before and after each join, and the rows that did not match.
+
+```{r}
+join_audit <- tibble::tibble(
+  Step = c(
+    "0. Base Table (pga_sg_tourney)",
+    "1. Left Join Leaderboards (player, year, tournament_name)",
+    "2. Left Join Bios (player)",
+    "3. Left Join Swing Speeds (player, year)",
+    "4. Left Join Injuries (player, year = injury_year)"
+  ),
+  Rows_Before = c(
+    nrow(pga_sg_tourney),
+    nrow(pga_sg_tourney),
+    nrow(step1_sg_lb),
+    nrow(step2_with_bios),
+    nrow(step3_with_speeds)
+  ),
+  Right_Table_Rows = c(
+    NA_integer_,
+    nrow(pga_lb_unique),
+    nrow(pga_bios_unique),
+    nrow(speeds_unique),
+    nrow(injuries_unique)
+  ),
+  Rows_After = c(
+    nrow(pga_sg_tourney),
+    nrow(step1_sg_lb),
+    nrow(step2_with_bios),
+    nrow(step3_with_speeds),
+    nrow(pga_tournament_master)
+  ),
+  Unmatched_Left_Rows = c(
+    0L,
+    nrow(dplyr::anti_join(pga_sg_tourney, pga_lb_unique, by = c("player", "year", "tournament_name"))),
+    nrow(dplyr::anti_join(step1_sg_lb, pga_bios_unique, by = "player")),
+    nrow(dplyr::anti_join(step2_with_bios, speeds_unique, by = c("player", "year"))),
+    nrow(dplyr::anti_join(step3_with_speeds, injuries_unique, by = c("player", "year" = "injury_year")))
+  )
+)
+
+knitr::kable(join_audit, caption = "Row Count and Match Audit Across Sequential Left Joins")
+
+stopifnot(
+  nrow(step1_sg_lb) == nrow(pga_sg_tourney),
+  nrow(step2_with_bios) == nrow(pga_sg_tourney),
+  nrow(step3_with_speeds) == nrow(pga_sg_tourney),
+  nrow(pga_tournament_master) == nrow(pga_sg_tourney)
+)
+```
+
+```{r}
+dup_tourney <- pga_tourney |>
+  dplyr::count(player, year, tournament_name) |>
+  dplyr::filter(n > 1)
+
+dup_season <- pga_season |>
+  dplyr::count(player, year) |>
+  dplyr::filter(n > 1)
+
+stopifnot(nrow(dup_tourney) == 0, nrow(dup_season) == 0)
+
+cat("Tournament Master Rows:", nrow(pga_tourney), "| Columns:", ncol(pga_tourney), "\n")
+cat("Season Master Rows:    ", nrow(pga_season),  "| Columns:", ncol(pga_season), "\n")
+```
+
+
 
 ## Save the final dataset
 
