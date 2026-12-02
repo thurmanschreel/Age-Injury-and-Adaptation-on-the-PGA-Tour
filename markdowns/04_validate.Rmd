@@ -10,11 +10,29 @@ output:
 knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE)
 ```
 
+```{r}
+# Note: Paths start with "../" because R Markdown runs inside the markdowns/ folder
+pga_tourney <- readRDS("../data/processed/pga_tournament_master.rds")
+pga_season  <- readRDS("../data/processed/pga_season_master.rds")
+
+dplyr::glimpse(pga_season)
+```
+
+
 ## Validation rules
+
+Before running any analysis or exporting files to Tableau, both merged datasets must pass five automated data-quality rules:
+
+1. **No Duplicate Keys:** `pga_tournament_master` has exactly one row per `(player, year, tournament_name)`, and `pga_season_master` has exactly one row per `(player, year)`.
+2. **No Missing Target Metrics:** `sg_total_avg` and `sg_total_season` have `0` missing (`NA`) values.
+3. **Valid Year & Round Ranges:** `year` is between `2012` and `2026`, and `rounds_played` per tournament is between `1` and `4`.
+4. **Realistic Golf Metric Bounds:** Strokes Gained averages fall between `-10` and `+10` strokes per round, and non-missing `avg_swing_speed` values fall between `95` and `140` mph.
+5. **Boolean & Flag Consistency:** `had_injury`, `had_surgery`, and `is_tiger` contain zero `NA` values, and every row with `had_surgery == TRUE` also has `had_injury == TRUE`.
 
 ## Validation table
 
 The rows that break each rule.
+
 
 ## Descriptive summaries
 
