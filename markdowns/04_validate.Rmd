@@ -68,5 +68,168 @@ The rows that break each rule.
 
 
 ## Descriptive summaries
+```{r}
+## Summary statistics
+season_summary <- pga_season |>
+  dplyr::summarise(
+    total_players = dplyr::n_distinct(player),
+    total_seasons = dplyr::n_distinct(year),
+    total_records = dplyr::n(),
+    average_tournaments = mean(tournaments_played, na.rm = TRUE),
+    average_rounds = mean(total_rounds, na.rm = TRUE),
+    average_sg_total = mean(sg_total_season, na.rm = TRUE),
+    average_sg_ott = mean(sg_ott_season, na.rm = TRUE),
+    average_sg_app = mean(sg_app_season, na.rm = TRUE),
+    average_swing_speed = mean(avg_swing_speed, na.rm = TRUE)
+  )
+
+knitr::kable(
+  season_summary,
+  digits = 2,
+  caption = "Overall PGA Tour Season Summary"
+)
+
+
+## Performance by season
+
+performance_by_year <- pga_season |>
+  dplyr::group_by(year) |>
+  dplyr::summarise(
+    players = dplyr::n_distinct(player),
+    average_sg_total = mean(sg_total_season, na.rm = TRUE),
+    average_sg_ott = mean(sg_ott_season, na.rm = TRUE),
+    average_sg_app = mean(sg_app_season, na.rm = TRUE),
+    average_swing_speed = mean(avg_swing_speed, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+knitr::kable(
+  performance_by_year,
+  digits = 2,
+  caption = "Average Performance by Season"
+)
+
+
+
+## Tiger Woods vs other players
+
+tiger_comparison <- pga_season |>
+  dplyr::mutate(
+    player_group = dplyr::if_else(
+      is_tiger,
+      "Tiger Woods",
+      "Other players"
+    )
+  ) |>
+  dplyr::group_by(player_group) |>
+  dplyr::summarise(
+    seasons = dplyr::n(),
+    average_sg_total = mean(sg_total_season, na.rm = TRUE),
+    average_sg_ott = mean(sg_ott_season, na.rm = TRUE),
+    average_sg_app = mean(sg_app_season, na.rm = TRUE),
+    average_swing_speed = mean(avg_swing_speed, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+knitr::kable(
+  tiger_comparison,
+  digits = 2,
+  caption = "Tiger Woods Compared with Other Players"
+)
+
+
+
+## Injury summary
+
+injury_summary <- pga_season |>
+  dplyr::summarise(
+    player_seasons = dplyr::n(),
+    injury_seasons = sum(had_injury, na.rm = TRUE),
+    surgery_seasons = sum(had_surgery, na.rm = TRUE),
+    percentage_injury = mean(had_injury, na.rm = TRUE) * 100,
+    percentage_surgery = mean(had_surgery, na.rm = TRUE) * 100
+  )
+
+knitr::kable(
+  injury_summary,
+  digits = 2,
+  caption = "Injury and Surgery Summary"
+)
+```
+
+```{r Chart 1}
+
+## Strokes Gained over time
+
+ggplot2::ggplot(
+  performance_by_year,
+  ggplot2::aes(
+    x = year,
+    y = average_sg_total
+  )
+) +
+  ggplot2::geom_line() +
+  ggplot2::geom_point() +
+  ggplot2::labs(
+    title = "Average Strokes Gained Over Time",
+    x = "Season",
+    y = "Average Strokes Gained per Round"
+  ) +
+  ggplot2::theme_minimal()
+
+```
+
+```{r Chart 2}
+
+## Tiger Woods performance over time
+
+tiger_data <- pga_season |>
+  dplyr::filter(is_tiger)
+
+ggplot2::ggplot(
+  tiger_data,
+  ggplot2::aes(
+    x = year,
+    y = sg_total_season
+  )
+) +
+  ggplot2::geom_line() +
+  ggplot2::geom_point() +
+  ggplot2::geom_vline(
+    xintercept = 2017,
+    linetype = "dashed"
+  ) +
+  ggplot2::labs(
+    title = "Tiger Woods: Strokes Gained Over Time",
+    subtitle = "Dashed line marks 2017, the year of his spinal fusion",
+    x = "Season",
+    y = "Average Strokes Gained per Round"
+  ) +
+  ggplot2::theme_minimal()
+
+```
+
+```{r Chart 3}
+
+## Swing speed over time
+
+ggplot2::ggplot(
+  performance_by_year,
+  ggplot2::aes(
+    x = year,
+    y = average_swing_speed
+  )
+) +
+  ggplot2::geom_line() +
+  ggplot2::geom_point() +
+  ggplot2::labs(
+    title = "Average Driver Swing Speed Over Time",
+    x = "Season",
+    y = "Average Swing Speed (mph)"
+  ) +
+  ggplot2::theme_minimal()
+
+```
+
 
 Summary statistics, data quality checks, and exploratory charts.
