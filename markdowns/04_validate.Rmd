@@ -15,7 +15,7 @@ knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE)
 pga_tourney <- readRDS("../data/processed/pga_tournament_master.rds")
 pga_season  <- readRDS("../data/processed/pga_season_master.rds")
 
-dplyr::glimpse(pga_season)
+dplyr::glimpse(pga_season) 
 ```
 
 
