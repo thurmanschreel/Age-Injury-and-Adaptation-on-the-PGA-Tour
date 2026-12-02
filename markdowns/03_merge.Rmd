@@ -171,18 +171,18 @@ stopifnot(
 ```
 
 ```{r}
-dup_tourney <- pga_tourney |>
+dup_tourney <- pga_tournament_master |>
   dplyr::count(player, year, tournament_name) |>
   dplyr::filter(n > 1)
 
-dup_season <- pga_season |>
+dup_season <- pga_season_master |>
   dplyr::count(player, year) |>
   dplyr::filter(n > 1)
 
 stopifnot(nrow(dup_tourney) == 0, nrow(dup_season) == 0)
 
-cat("Tournament Master Rows:", nrow(pga_tourney), "| Columns:", ncol(pga_tourney), "\n")
-cat("Season Master Rows:    ", nrow(pga_season),  "| Columns:", ncol(pga_season), "\n")
+cat("Tournament Master Rows:", nrow(pga_tournament_master), "| Columns:", ncol(pga_tournament_master), "\n")
+cat("Season Master Rows:    ", nrow(pga_season_master),     "| Columns:", ncol(pga_season_master), "\n")
 ```
 
 
