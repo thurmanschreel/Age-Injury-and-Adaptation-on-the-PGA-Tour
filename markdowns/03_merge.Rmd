@@ -221,7 +221,7 @@ Write to `../data/processed/`.
 saveRDS(pga_tournament_master, "../data/processed/pga_tournament_master.rds")
 saveRDS(pga_season_master,     "../data/processed/pga_season_master.rds")
 
-readr::write_csv(pga_tournament_master, "../data/processed/pga_tournament_master.csv")
-readr::write_csv(pga_season_master,     "../data/processed/pga_season_master.csv")
+readr::write_csv(pga_tournament_master, "../data/processed/pga_tournament_master.csv", na = "")
+readr::write_csv(pga_season_master,     "../data/processed/pga_season_master.csv", na = "")
 ```
 
