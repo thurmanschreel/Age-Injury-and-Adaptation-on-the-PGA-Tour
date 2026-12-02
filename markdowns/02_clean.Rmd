@@ -51,6 +51,7 @@ speeds_clean = pga_all_speeds |>
     rank = as.integer(readr::parse_number(as.character(Rank)))
   ) |> 
   dplyr::select(player = Player, year, avg_swing_speed, rank)
+dplyr::glimpse(speeds_clean)
 ```
 
 
