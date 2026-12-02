@@ -23,10 +23,33 @@ pga_sg           <- readRDS("../data/processed/pga_sg_clean.rds")
 
 ## Keys
 
-Which columns link the sources, and how you made them match.
+Two analytical datasets are produced in this script at different grains:
+1. **`pga_tournament_master`** (Player–Tournament grain: 1 row per `player`, `year`, and `tournament_name`).
+2. **`pga_season_master`** (Player–Season grain: 1 row per `player` and `year`, aggregated via `dplyr::group_by()` + `dplyr::summarize()`).
 
 
 ## Join
+
+**Starting Base Table (`pga_sg` $\rightarrow$ `pga_sg_tourney`)**
+  * **Keys used:** `player`, `year`, `tournament_name`
+  * **What it does:** Takes round-by-round Strokes Gained scores and averages them into one row per tournament. This sets the main structure of our dataset so every table we add later lines up cleanly without creating duplicate rows.
+
+* **Step 1: Adding Tournament Leaderboards (`pga_lb_unique`)**
+  * **Keys used:** `player`, `year`, `tournament_name`
+  * **What it does:** Matches each player's Strokes Gained numbers to their actual finishing position in that specific tournament. Using all three keys ensures that a player's 2019 Masters doesn't get mixed up with their 2018 Masters.
+
+* **Step 2: Adding Player Bios (`pga_bios_unique`)**
+  * **Key used:** `player`
+  * **What it does:** Attaches basic player info (like age, height, and when they turned pro) to every tournament that golfer played in.
+
+* **Step 3: Adding Swing Speeds (`speeds_unique`)**
+  * **Keys used:** `player`, `year`
+  * **What it does:** Matches a golfer's average driver swing speed and Tour speed rank for a given year to every tournament they played during that same season.
+
+* **Step 4: Adding Injury & Surgery History (`injuries_unique`)**
+  * **Keys used:** `player` and `year` (matched to `injury_year` in the injury table)
+  * **What it does:** Flags whether a player had an injury or surgery during that specific calendar year. Because the injury dataset called the column `injury_year` instead of `year`, we told R to match those two columns together.
+
 
 ```{r}
 pga_sg_tourney <- pga_sg |>
@@ -119,7 +142,11 @@ pga_season_master <- pga_tournament_master |>
 
 ## Check the join
 
-Rows before and after each join, and the rows that did not match.
+### How We Made Sure the Keys Matched Cleanly
+
+* **Removed duplicates before joining:** Before merging anything, we made sure each helper table only had one row per key combination (using `distinct()` and `group_by()` + `summarize()`). This guarantees that joining tables never accidentally multiplies or duplicates rows.
+* **Cleaned up names and data types:** In `02_clean.Rmd`, we standardized player and tournament names (removing extra spaces and fixing capitalization) and made sure `year` was stored as a number in every table so R wouldn't miss a match.
+* **Filled in missing injury flags:** Since the injury table only lists players who actually got hurt, healthy players ended up with `NA` (blank) values after the join. We replaced those blanks with `FALSE` so every player-season clearly shows `TRUE` or `FALSE` for injuries and surgeries.
 
 ```{r}
 join_audit <- tibble::tibble(
@@ -190,3 +217,11 @@ cat("Season Master Rows:    ", nrow(pga_season_master),     "| Columns:", ncol(p
 ## Save the final dataset
 
 Write to `../data/processed/`.
+```{r}
+saveRDS(pga_tournament_master, "../data/processed/pga_tournament_master.rds")
+saveRDS(pga_season_master,     "../data/processed/pga_season_master.rds")
+
+readr::write_csv(pga_tournament_master, "../data/processed/pga_tournament_master.csv")
+readr::write_csv(pga_season_master,     "../data/processed/pga_season_master.csv")
+```
+
