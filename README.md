@@ -16,7 +16,7 @@ ISA 401 Final Project, Fall 2026, Team 17, Section B
 |---|---|---|
 | Thurman Schreel | Acquired Wikipedia bios, golfastr leaderboards/ShotLink data, Swing Man Golf speed rankings, and Google News injury feeds | https://thurmanschreel.github.io/portfolio/# |
 | Nathan Federer | Built text-cleaning functions, standardized player/tournament keys, summary diagnostics, and parsed unstructured injury headlines | https://federena.github.io/portfolio/ |
-| Phillippe' Harris | Engineered multi-grain relational joins, automated validation rules, and Tableau Storyboard | [ ] |
+| Phillippe' Harris | Engineered multi-grain relational joins, automated validation rules, and PowerBI Storyboard | https://phillippejharris.github.io/portfolio/ |
 
 ## The Question
 
