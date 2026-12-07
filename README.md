@@ -2,40 +2,21 @@
 
 ISA 401 Final Project, Fall 2026, Team 17, Section B
 
-<!--
-How to use this template (delete this comment block once your team is set up):
-
-1. One teammate clicks "Use this template" > "Create a new repository" on GitHub.
-   Owner: that teammate. Name: something descriptive (for example, ohio-housing-affordability).
-   Visibility: Public.
-2. That teammate opens Settings > Collaborators and adds every other team member.
-3. Every team member clones the new repository in GitHub Desktop (File > Clone repository)
-   to M:\isa401\ and opens project.Rproj in RStudio.
-4. Replace every [bracketed] placeholder below. Keep the headings: they follow the
-   Project page on Canvas, and this README is the index of your final submission.
-
-Never commit API keys. Keep them in a .Renviron file in this folder (already in .gitignore).
--->
-
 ## Submission
 
 | Item | Link |
 |---|---|
-| Dashboard (Tableau Public or Power BI) | [link] |
-| Recorded technical presentation (YouTube, unlisted) | [link] |
-| This repository | [link] |
+| Dashboard | https://app.powerbi.com/reportEmbed?reportId=5e78b248-e561-420e-83dc-292bbd42266f&autoAuth=true&ctid=4605e262-b447-4aaa-aea7-f70112a6dda8 or https://app.powerbi.com/links/-qML4vuDuk?ctid=4605e262-b447-4aaa-aea7-f70112a6dda8&pbi_source=linkShare |
+| Recorded technical presentation | https://www.youtube.com/watch?v=5xH6cUVubpI |
+| This repository | https://github.com/thurmanschreel/Age-Injury-and-Adaptation-on-the-PGA-Tour |
 
 ## Team
 
 | Member | What I built | Portfolio project entry |
 |---|---|---|
 | Thurman Schreel | Acquired Wikipedia bios, golfastr leaderboards/ShotLink data, Swing Man Golf speed rankings, and Google News injury feeds | https://thurmanschreel.github.io/portfolio/# |
-| Nathan Federer | Built text-cleaning functions, standardized player/tournament keys, summary diagnostics, and parsed unstructured injury headlines | [ ] |
-| Phillippe' Harris | Engineered multi-grain relational joins, automated validation rules, and Tableau Storyboard | [ ] |
-
-Each member adds this project to their own portfolio site, in their own words, with a link
-back to this repository and the dashboard, and updates the Skills section of their portfolio
-and of their `business_intelligence` README with skills they used in this project.
+| Nathan Federer | Built text-cleaning functions, standardized player/tournament keys, summary diagnostics, and parsed unstructured injury headlines | https://federena.github.io/portfolio/ |
+| Phillippe' Harris | Engineered multi-grain relational joins, automated validation rules, and PowerBI Storyboard | https://phillippejharris.github.io/portfolio/ |
 
 ## The Question
 
@@ -44,9 +25,6 @@ How do driver clubhead speed and Strokes Gained performance evolve across PGA To
 While existing public golf datasets typically offer static season-level leaderboards, they rarely connect biomechanical swing speed trends and granular ShotLink Strokes Gained components with longitudinal injury timelines. By combining four distinct real-world sources into a unified relational pipeline, this project isolates whether injured or aging golfers trade off-the-tee power for approach and short-game precision to remain competitive.
 
 ## Data Sources
-
-At least three real-world sources, collected with at least two methods (web scraping, API,
-LLM extraction from text).
 
 | Source | Link | Method | One row is | Code |
 |---|---|---|---|---|
@@ -140,9 +118,6 @@ Noisy RSS headlines and false player matches: Broad Google News search queries r
 Missing values on left joins for healthy or non-peer players: Because Wikipedia bios covered 10 target peers and Google News only captured injured players, left joins produced NAs for healthy players and non-peer field participants. We coalesced had_injury and had_surgery NAs to FALSE while preserving NAs for unmeasured swing speeds or non-peer birth dates so averages were not distorted.
 
 ## Validation Table
-
-The observations that break an expected rule (impossible values, duplicates, invalid labels or
-codes, failed joins). Produced in `markdowns/04_validate.Rmd`.
 
 | Rule | Rows that break it | What we did |
 |---|---|---|
