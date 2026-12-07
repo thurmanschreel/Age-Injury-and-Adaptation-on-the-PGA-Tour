@@ -29,7 +29,7 @@ Never commit API keys. Keep them in a .Renviron file in this folder (already in 
 
 | Member | What I built | Portfolio project entry |
 |---|---|---|
-| Thurman Schreel | Acquired Wikipedia bios, golfastr leaderboards/ShotLink data, Swing Man Golf speed rankings, and Google News injury feeds | [https://USERNAME.github.io/portfolio/#...] |
+| Thurman Schreel | Acquired Wikipedia bios, golfastr leaderboards/ShotLink data, Swing Man Golf speed rankings, and Google News injury feeds | https://thurmanschreel.github.io/portfolio/# |
 | Nathan Federer | Built text-cleaning functions, standardized player/tournament keys, summary diagnostics, and parsed unstructured injury headlines | [ ] |
 | Phillippe' Harris | Engineered multi-grain relational joins, automated validation rules, and Tableau Storyboard | [ ] |
 
