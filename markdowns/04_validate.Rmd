@@ -11,7 +11,6 @@ knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE)
 ```
 
 ```{r}
-# Note: Paths start with "../" because R Markdown runs inside the markdowns/ folder
 pga_tourney <- readRDS("../data/processed/pga_tournament_master.rds")
 pga_season  <- readRDS("../data/processed/pga_season_master.rds")
 
