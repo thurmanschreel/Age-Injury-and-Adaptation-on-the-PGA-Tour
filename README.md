@@ -18,10 +18,6 @@ ISA 401 Final Project, Fall 2026, Team 17, Section B
 | Nathan Federer | Built text-cleaning functions, standardized player/tournament keys, summary diagnostics, and parsed unstructured injury headlines | https://federena.github.io/portfolio/ |
 | Phillippe' Harris | Engineered multi-grain relational joins, automated validation rules, and Tableau Storyboard | [ ] |
 
-Each member adds this project to their own portfolio site, in their own words, with a link
-back to this repository and the dashboard, and updates the Skills section of their portfolio
-and of their `business_intelligence` README with skills they used in this project.
-
 ## The Question
 
 How do driver clubhead speed and Strokes Gained performance evolve across PGA Tour careers, and how do major injuries or surgeries, highlighted by Tiger Woods's 2017 spinal fusion, force players to adapt their playing styles?
@@ -29,9 +25,6 @@ How do driver clubhead speed and Strokes Gained performance evolve across PGA To
 While existing public golf datasets typically offer static season-level leaderboards, they rarely connect biomechanical swing speed trends and granular ShotLink Strokes Gained components with longitudinal injury timelines. By combining four distinct real-world sources into a unified relational pipeline, this project isolates whether injured or aging golfers trade off-the-tee power for approach and short-game precision to remain competitive.
 
 ## Data Sources
-
-At least three real-world sources, collected with at least two methods (web scraping, API,
-LLM extraction from text).
 
 | Source | Link | Method | One row is | Code |
 |---|---|---|---|---|
@@ -125,9 +118,6 @@ Noisy RSS headlines and false player matches: Broad Google News search queries r
 Missing values on left joins for healthy or non-peer players: Because Wikipedia bios covered 10 target peers and Google News only captured injured players, left joins produced NAs for healthy players and non-peer field participants. We coalesced had_injury and had_surgery NAs to FALSE while preserving NAs for unmeasured swing speeds or non-peer birth dates so averages were not distorted.
 
 ## Validation Table
-
-The observations that break an expected rule (impossible values, duplicates, invalid labels or
-codes, failed joins). Produced in `markdowns/04_validate.Rmd`.
 
 | Rule | Rows that break it | What we did |
 |---|---|---|
