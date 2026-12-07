@@ -2,28 +2,13 @@
 
 ISA 401 Final Project, Fall 2026, Team 17, Section B
 
-<!--
-How to use this template (delete this comment block once your team is set up):
-
-1. One teammate clicks "Use this template" > "Create a new repository" on GitHub.
-   Owner: that teammate. Name: something descriptive (for example, ohio-housing-affordability).
-   Visibility: Public.
-2. That teammate opens Settings > Collaborators and adds every other team member.
-3. Every team member clones the new repository in GitHub Desktop (File > Clone repository)
-   to M:\isa401\ and opens project.Rproj in RStudio.
-4. Replace every [bracketed] placeholder below. Keep the headings: they follow the
-   Project page on Canvas, and this README is the index of your final submission.
-
-Never commit API keys. Keep them in a .Renviron file in this folder (already in .gitignore).
--->
-
 ## Submission
 
 | Item | Link |
 |---|---|
-| Dashboard (Tableau Public or Power BI) | [link] |
-| Recorded technical presentation (YouTube, unlisted) | [link] |
-| This repository | [link] |
+| Dashboard | https://app.powerbi.com/reportEmbed?reportId=5e78b248-e561-420e-83dc-292bbd42266f&autoAuth=true&ctid=4605e262-b447-4aaa-aea7-f70112a6dda8 or https://app.powerbi.com/links/-qML4vuDuk?ctid=4605e262-b447-4aaa-aea7-f70112a6dda8&pbi_source=linkShare |
+| Recorded technical presentation | https://www.youtube.com/watch?v=5xH6cUVubpI |
+| This repository | https://github.com/thurmanschreel/Age-Injury-and-Adaptation-on-the-PGA-Tour |
 
 ## Team
 
